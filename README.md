@@ -1,32 +1,57 @@
 # Bot Launcher
 
-Kleiner Windows-Launcher für headless Minecraft-Java-Bots auf eigenen oder freigegebenen Servern.
+Windows-11-Launcher für Minecraft-Java-Bots ohne Spielgrafik. Nutze ihn nur auf Servern, die du betreibst oder für die du die Erlaubnis hast.
 
-## Start
+## Start und Konto verbinden
 
 1. Öffne `Start Bot Launcher.bat`.
-2. Beim ersten Start werden Mineflayer und SOCKS5-Unterstützung eingerichtet.
-3. Öffne „Vorhandenes Microsoft-Konto verbinden“ und klicke auf „Mit Microsoft verbinden“.
-4. Melde dich über den angezeigten Microsoft-Link und Gerätecode mit deinem bestehenden Konto an. Der Launcher zeigt danach den Minecraft-Profilnamen.
-5. Konfiguriere anschließend den SOCKS5-Endpunkt und die Server-IP.
+2. Klicke auf **Vorhandenes Microsoft-Konto verbinden** und dann auf **Mit Microsoft verbinden**.
+3. Öffne den angezeigten Microsoft-Link und bestätige dort den Gerätecode mit deinem bestehenden Konto. Das Passwort gibst du nur bei Microsoft ein.
+4. Nach erfolgreicher Anmeldung erscheint dein Konto als Bot-Karte. Dort kannst du den Proxy eintragen.
+5. Unter **Verbindung einrichten** trägst du Server-IP oder Hostname und Port ein. Klicke auf **Server speichern**.
+6. Klicke bei einem Konto auf **Start** oder auf **Alle starten**.
 
-Node.js 22 oder neuer wird benötigt. Das Startskript prüft die Version und bietet auf Windows 11 die Installation von Node.js LTS über `winget` an.
-Beim Start beendet die BAT-Datei zuerst vorhandene Bot-Launcher-Instanzen und schließt offene Launcher-Fenster. Wenn Port 3210 durch ein anderes Programm belegt ist, wählt der Launcher automatisch den nächsten freien Port und öffnet die passende Adresse.
+## SOCKS5-Proxy einrichten
 
-## Verbindungen
+Der Launcher braucht Zugangsdaten zu einem **fertigen SOCKS5-Proxy**. Diese Daten bekommst du von einem Proxy-Anbieter oder von jemandem, der den Proxy betreibt. Ein VPN-Servername oder eine WireGuard-`.conf`-Datei reicht dafür nicht.
 
-- Unterstützt Minecraft Java 1.21.11.
-- Der Bot verbindet sich ohne ein gerendertes Minecraft-Fenster. Die Client-Sichtweite ist auf zwei Chunks gesetzt.
-- Das Microsoft-Konto lässt sich direkt verbinden, bevor Server-IP oder Proxy eingetragen werden.
-- Nach dem Laden der Welt sendet der Bot den eingestellten Befehl, standardmäßig `/afk`.
-- Nach einem Verbindungsabbruch folgen bis zu drei Wiederverbindungsversuche. Bleiben sie erfolglos, zeigt die Oberfläche eine Fehlermeldung und – nach Freigabe durch den Browser – eine Benachrichtigung.
-- Für mehrere gleichzeitige Konten muss jedem Konto ein eigener SOCKS5-Endpunkt zugeordnet sein. Der Launcher blockiert identische Host-Port-Endpunkte und verlangt beim Start aller Konten für jedes Konto einen Eintrag.
-- Der Launcher baut keine VPN-Tunnel beim Anbieter auf. Trage hier SOCKS5-Endpunkte ein, die von deinen VPN-Tunneln oder einem Proxy-Dienst bereitgestellt werden. Verschiedene Endpunkte können trotzdem dieselbe Exit-IP verwenden; bestätige beim Anbieter, dass die tatsächlichen Exit-IPs verschieden sind.
+Lass dir für jeden Bot, den du gleichzeitig startest, diese Angaben geben:
 
-## Lokale Daten
+- **Host**: Serveradresse oder IP des SOCKS5-Proxys
+- **Port**: Port des Proxys; verwende den Wert des Anbieters (1080 ist nur ein häufig genutzter Standardwert)
+- **Benutzer und Passwort**: nur falls der Anbieter sie verlangt
+- **Exit-IP**: die öffentliche IP, über die der Proxy ins Internet geht
 
-Die Oberfläche lauscht nur auf `127.0.0.1`. Kontonamen und Verbindungsangaben liegen unter `%LOCALAPPDATA%\BotLauncher\config.json`. Mineflayer speichert die Microsoft-Anmeldedaten im Unterordner `auth`. Die Microsoft-E-Mail wird im Launcher nicht erfasst; das Microsoft-Passwort wird nur auf der Microsoft-Anmeldeseite eingegeben. SOCKS5-Passwörter bleiben im Arbeitsspeicher und müssen nach dem Schließen des Launchers erneut eingegeben werden.
+Trage die Angaben in der Karte des passenden Microsoft-Kontos ein:
 
-## Hinweise
+- **Tunnel-Ort** ist nur eine eigene Bezeichnung, zum Beispiel `Niederlande 1`. Das Feld schaltet keinen VPN-Tunnel ein.
+- **SOCKS5-Host** und **Port** müssen genau den Angaben des Anbieters entsprechen.
+- **Proxy-Benutzer** und **Proxy-Passwort** füllst du aus, wenn sie dir gegeben wurden.
+- Klicke auf **Änderungen speichern**.
 
-Der AFK-Befehl funktioniert nur, wenn der Server `/afk` unterstützt und das Konto den Befehl ausführen darf. Ein headless Bot braucht deutlich weniger Grafikleistung als ein sichtbarer Spielclient, nutzt aber weiterhin Netzwerk- und CPU-Leistung.
+Bleibt das Host-Feld leer, verbindet sich dieses Konto direkt und ohne Proxy. Das Proxy-Passwort bleibt nur bis zum Schließen des Launchers gespeichert; nach einem Neustart musst du es erneut eintragen.
+
+Wiederhole das für jedes Konto. Für mehrere gleichzeitige Bots braucht jedes Konto einen eigenen SOCKS5-Endpunkt. Der Launcher blockiert doppelte Kombinationen aus Host und Port, kann aber nicht prüfen, ob verschiedene Endpunkte tatsächlich verschiedene öffentliche IP-Adressen haben. Bitte bestätige das beim Anbieter. SOCKS5 selbst verschlüsselt die Verbindung nicht; verwende nur einen Anbieter, dem du vertraust.
+
+### Kostenlose EU-Proxys automatisch suchen
+
+Klicke im Bereich **Verbindung einrichten** auf **Kostenlose EU-Proxys suchen und zuweisen** und bestätige den Sicherheitshinweis. Der Launcher lädt öffentliche SOCKS5-Kandidaten aus der [ProxyScrape-Liste](https://github.com/proxyscrape/free-proxy-list), testet sie und prüft ihre Exit-IPs über eine HTTPS-Abfrage. Nur erreichbare Proxys mit unterschiedlichen geprüften IPs werden den verbundenen Konten zugewiesen. Stoppe zuerst alle laufenden Bots.
+
+Bei einem erkannten SOCKS5-Verbindungsfehler sucht der Launcher beim nächsten Wiederverbindungsversuch automatisch einen anderen EU-Proxy mit einer bisher nicht zugewiesenen Exit-IP. Es gibt keine Garantie, dass genug kostenlose Proxys verfügbar sind oder dass ein Proxy später dieselbe IP behält. Wenn nicht genug passende Proxys gefunden werden, bricht die Zuweisung ab.
+
+Kostenlose öffentliche Proxys werden von fremden Personen betrieben. Sie können den Minecraft-Verkehr mitlesen, langsam sein oder jederzeit ausfallen. Die Suche ist deshalb ausdrücklich und startet erst nach deiner Bestätigung. Verwende sie nur für Server, die du betreibst oder für die du eine Erlaubnis hast.
+
+## Proton VPN
+
+Die von dir gezeigte Proton-Datei ist eine WireGuard-Konfiguration, **kein SOCKS5-Proxy**. Proton bietet laut eigener [Support-Seite keinen SOCKS5-Dienst](https://protonvpn.com/support/socks5) an. Du kannst die Datei deshalb nicht in `SOCKS5-Host` eintragen.
+
+Wenn du sie mit WireGuard aktivierst, läuft der normale Internetverkehr des PCs durch diesen Proton-Tunnel. Mehrere Bots über denselben Tunnel verwenden dann dieselbe Exit-IP. Der Launcher kann WireGuard-Tunnel derzeit nicht einzelnen Bots zuweisen. Proton erklärt den WireGuard-Import in der [Windows-Anleitung](https://protonvpn.com/support/wireguard-manual-windows) und beschreibt [mehrere WireGuard-Konfigurationen](https://protonvpn.com/support/wireguard-configurations); die Zuordnung einzelner Programme hängt dort vom verwendeten Routing-Programm ab.
+
+Der private Schlüssel war in den bereitgestellten Bildern sichtbar. Verwende diese alte Datei nicht weiter und erneuere den WireGuard-Schlüssel anhand von [Protons Anleitung zum Schlüsselwechsel](https://protonvpn.com/support/wireguard-key-rotation). Teile `.conf`-Dateien nicht öffentlich.
+
+## Kurz zu den Bots
+
+- Unterstützt Minecraft Java **1.21.11**.
+- Bots laufen ohne gerendertes Spielbild.
+- Nach dem Beitritt wird `/afk` gesendet. Der Server muss diesen Befehl unterstützen.
+- Nach einem Verbindungsabbruch versucht der Bot bis zu drei Wiederverbindungen. Danach zeigt der Launcher einen Fehler und – falls Browser-Benachrichtigungen erlaubt sind – eine Meldung.

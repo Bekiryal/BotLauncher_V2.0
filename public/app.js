@@ -66,7 +66,7 @@ function renderProfiles (state) {
   profileList.innerHTML = profiles.map(profile => {
     const runtime = state.runtimes?.[profile.id] || { status: profile.accountName ? 'authorized' : 'idle', message: 'Nicht gestartet', logs: [] }
     const proxyText = profile.proxyHost
-      ? `${profile.proxyLabel ? `${profile.proxyLabel} · ` : ''}${profile.proxyHost}:${profile.proxyPort}`
+      ? `${profile.proxyLabel ? `${profile.proxyLabel} · ` : ''}${profile.proxyHost}:${profile.proxyPort}${profile.proxyExitIp ? ` · IP ${profile.proxyExitIp}` : ''}`
       : 'Direkte Verbindung · kein SOCKS5'
     const passwordPlaceholder = profile.proxyAuthConfigured ? 'Passwort hinterlegt (bis Neustart)' : 'Optional'
     const proxyDisabled = profile.accountName ? '' : 'disabled'
@@ -243,6 +243,21 @@ document.querySelector('#stop-all').addEventListener('click', async event => {
     applyState(await api('/api/stop-all', 'POST', {}))
     showFlash('Alle Bots gestoppt.')
   } catch (error) { showFlash(error.message, true) }
+})
+
+document.querySelector('#auto-proxy').addEventListener('click', async event => {
+  if (!window.confirm('Kostenlose öffentliche Proxys werden von fremden Personen betrieben. Sie können Minecraft-Verkehr mitlesen oder ausfallen. Microsoft-Anmeldung und Passwort werden nicht über diese Proxys eingegeben. Trotzdem fortfahren?')) return
+  const button = event.currentTarget
+  button.disabled = true
+  showFlash('Suche und prüfe kostenlose EU-Proxys. Das kann etwas dauern …')
+  try {
+    applyState(await api('/api/proxies/free-europe', 'POST', {}))
+    showFlash('Proxys wurden geprüft und mit verschiedenen Exit-IPs zugewiesen.')
+  } catch (error) {
+    showFlash(error.message, true)
+  } finally {
+    button.disabled = false
+  }
 })
 
 async function initialize () {
