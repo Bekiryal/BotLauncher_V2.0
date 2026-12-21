@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101513">
+  <title>Bot Launcher</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">B</div>
+      <div class="brand-copy">
+        <p class="eyebrow">MINECRAFT JAVA · 1.21.11</p>
+        <h1>Bot Launcher</h1>
+      </div>
+      <div class="local-pill"><span class="pulse"></span> Nur auf diesem PC</div>
+    </header>
+
+    <section class="accounts-section" aria-labelledby="accounts-heading">
+      <div class="section-heading account-heading">
+        <div>
+          <p class="eyebrow">KONTEN & STATUS</p>
+          <h2 id="accounts-heading">Deine Bots <span id="account-count" class="count">0</span></h2>
+        </div>
+        <div class="toolbar">
+          <button id="start-all" class="button button-primary" type="button"><span aria-hidden="true">▶</span> Alle starten</button>
+          <button id="stop-all" class="button button-secondary" type="button">Alle stoppen</button>
+        </div>
+      </div>
+      <div id="flash" class="flash" role="status" aria-live="polite"></div>
+      <div id="profile-list" class="profile-list"></div>
+    </section>
+
+    <details class="panel add-panel">
+      <summary><span class="add-plus">＋</span> Vorhandenes Microsoft-Konto verbinden</summary>
+      <form id="add-form" class="profile-form add-form">
+        <label class="field">
+          <span>Launcher-Name (optional)</span>
+          <input name="name" placeholder="Bot Berlin" maxlength="60">
+        </label>
+        <div class="form-actions">
+          <span class="muted">Zuerst meldest du dich über Microsofts Gerätecode-Seite an. Danach kannst du Tunnel und Proxy für dieses Konto konfigurieren.</span>
+          <button class="button button-primary" type="submit">Mit Microsoft verbinden</button>
+        </div>
+      </form>
+    </details>
+
+    <section class="panel server-panel" aria-labelledby="server-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">NÄCHSTER SCHRITT · TUNNEL & SERVER</p>
+          <h2 id="server-heading">Verbindung einrichten</h2>
+        </div>
+        <span class="version-pill">Version 1.21.11</span>
+      </div>
+      <form id="server-form" class="server-form">
+        <label class="field server-host">
+          <span>Server-IP oder Hostname</span>
+          <input name="host" autocomplete="url" placeholder="play.mein-server.de" required>
+        </label>
+        <label class="field server-port">
+          <span>Port</span>
+          <input name="port" type="number" min="1" max="65535" value="25565" required>
+        </label>
+        <label class="field afk-field">
+          <span>AFK-Befehl nach dem Beitritt</span>
+          <input name="afkCommand" value="/afk" maxlength="100">
+        </label>
+        <button class="button button-secondary server-save" type="submit">Server speichern</button>
+      </form>
+    </section>
+
+    <footer class="footnote">
+      <p>Der Client läuft ohne Spielgrafik. Für mehrere gleichzeitige Konten braucht jedes Konto einen eigenen SOCKS5-Endpunkt mit eigener Exit-IP.</p>
+      <p>Microsoft-Anmeldung erfolgt direkt bei Microsoft. Verwende Bots nur auf Servern, die du betreibst oder für die du die Erlaubnis hast.</p>
+    </footer>
+  </main>
+  <script src="/app.js" defer></script>
+</body>
+</html>
