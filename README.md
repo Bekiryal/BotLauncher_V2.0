@@ -54,4 +54,4 @@ Der private Schlüssel war in den bereitgestellten Bildern sichtbar. Verwende di
 - Unterstützt Minecraft Java **1.21.11**.
 - Bots laufen ohne gerendertes Spielbild.
 - Nach dem Beitritt wird `/afk` gesendet. Der Server muss diesen Befehl unterstützen.
-- Nach einem Verbindungsabbruch versucht der Bot bis zu drei Wiederverbindungen. Danach zeigt der Launcher einen Fehler und – falls Browser-Benachrichtigungen erlaubt sind – eine Meldung.
+- Nach einem Verbindungsabbruch versucht der Bot unbegrenzt, sich erneut zu verbinden. Die Wartezeit steigt dabei bis auf 60 Sekunden. Bei automatisch zugewiesenen kostenlosen Proxys sucht er nach einem Proxy-Fehler zusätzlich einen Ersatz. Der Launcher muss dafür geöffnet bleiben; mit **Stop** beendest du die Wiederverbindung.

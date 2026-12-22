@@ -22,8 +22,8 @@ const CONFIG_FILE = path.join(APP_DIR, 'config.json')
 const INSTANCE_FILE = path.join(INSTANCE_DIR, `launcher-${process.pid}.json`)
 const WEB_DIR = path.join(__dirname, 'public')
 const MAX_BODY_BYTES = 64 * 1024
-const MAX_RETRIES = 3
 const RETRY_DELAY_MS = 3000
+const MAX_RETRY_DELAY_MS = 60000
 
 fs.mkdirSync(AUTH_DIR, { recursive: true })
 fs.mkdirSync(INSTANCE_DIR, { recursive: true })
@@ -353,14 +353,9 @@ function scheduleRetry (run, reason) {
   run.retries += 1
   writeLog(run.id, `Verbindung getrennt: ${reasonText(reason)}`)
 
-  if (run.retries > MAX_RETRIES) {
-    const message = 'Keine Verbindung nach 3 Wiederverbindungsversuchen.'
-    writeLog(run.id, message)
-    finishRun(run, 'failed', message, 'failed')
-    return
-  }
-
-  const message = `Wiederverbindung ${run.retries}/${MAX_RETRIES} in 3 Sekunden …`
+  const delayMs = Math.min(MAX_RETRY_DELAY_MS, RETRY_DELAY_MS * (2 ** Math.min(run.retries - 1, 5)))
+  const waitSeconds = Math.ceil(delayMs / 1000)
+  const message = `Verbindung verloren. Neuer Versuch ${run.retries} in ${waitSeconds} Sekunden …`
   updateRuntime(run.id, { status: 'retrying', message, attempt: run.attempt, retries: run.retries })
   run.retryTimer = setTimeout(() => {
     if (!currentRun(run)) return
@@ -368,18 +363,25 @@ function scheduleRetry (run, reason) {
       const profile = findProfile(run.id)
       if (run.proxyFailed && profile?.autoProxy) {
         updateRuntime(run.id, { message: 'Proxy funktioniert nicht mehr – suche einen anderen EU-Proxy …' })
-        const replacement = await replaceFailedFreeProxy(profile)
-        run.proxyFailed = false
-        writeLog(run.id, `Ersatz-Proxy gewählt (${replacement.country}, Exit-IP ${replacement.exitIp}).`)
+        try {
+          const replacement = await replaceFailedFreeProxy(profile)
+          run.proxyFailed = false
+          writeLog(run.id, `Ersatz-Proxy gewählt (${replacement.country}, Exit-IP ${replacement.exitIp}).`)
+        } catch (error) {
+          writeLog(run.id, `Noch kein Ersatz-Proxy verfügbar: ${error.message}`)
+          run.recovering = false
+          scheduleRetry(run, 'Warte auf einen verfügbaren Ersatz-Proxy')
+          return
+        }
       }
       run.recovering = false
       connectAttempt(run)
     }).catch(error => {
       run.recovering = false
       writeLog(run.id, error.message)
-      finishRun(run, 'failed', error.message, 'failed')
+      scheduleRetry(run, error.message)
     })
-  }, RETRY_DELAY_MS)
+  }, delayMs)
 }
 
 function connectAttempt (run) {
