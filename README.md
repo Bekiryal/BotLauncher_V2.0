@@ -55,3 +55,4 @@ Der private Schlüssel war in den bereitgestellten Bildern sichtbar. Verwende di
 - Bots laufen ohne gerendertes Spielbild.
 - Nach dem Beitritt wird `/afk` gesendet. Der Server muss diesen Befehl unterstützen.
 - Nach einem Verbindungsabbruch versucht der Bot unbegrenzt, sich erneut zu verbinden. Die Wartezeit steigt dabei bis auf 60 Sekunden. Bei automatisch zugewiesenen kostenlosen Proxys sucht er nach einem Proxy-Fehler zusätzlich einen Ersatz. Der Launcher muss dafür geöffnet bleiben; mit **Stop** beendest du die Wiederverbindung.
+- Oben zeigt **AFK gesamt** die addierte AFK-Zeit aller Konten. Der Zähler beginnt, sobald `/afk` gesendet wird, pausiert bei einer Trennung und läuft nach dem erneuten Beitritt weiter. Die Zeit bleibt bei einem Launcher-Neustart erhalten. Der Zähler kann nicht prüfen, ob der Minecraft-Server den Befehl angenommen hat.

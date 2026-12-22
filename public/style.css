@@ -46,6 +46,12 @@ h3 { margin: 0; font-size: 15px; letter-spacing: -.015em; }
   display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px;
   color: var(--muted); background: rgba(23, 30, 27, .7); padding: 7px 11px; font-size: 11px; font-weight: 650;
 }
+.topbar-status { display: flex; align-items: center; gap: 8px; }
+.afk-total-pill {
+  display: flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); background: rgba(23, 30, 27, .7); padding: 7px 11px; font-size: 10px; white-space: nowrap;
+}
+.afk-total-pill strong { color: var(--green); font-size: 12px; font-variant-numeric: tabular-nums; }
 .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(183, 238, 118, .65); }
 .panel { border: 1px solid var(--line); border-radius: 16px; background: rgba(23, 30, 27, .88); }
 .server-panel { padding: 20px; margin-bottom: 30px; }
@@ -135,6 +141,9 @@ input:disabled { opacity: .48; cursor: not-allowed; }
 @media (max-width: 540px) {
   .shell { width: min(100% - 24px, 940px); padding-top: 22px; }
   .topbar { margin-bottom: 20px; }
+  .topbar-status { gap: 5px; }
+  .afk-total-pill { gap: 5px; padding: 6px 8px; font-size: 9px; }
+  .afk-total-pill strong { font-size: 10px; }
   .local-pill { padding: 6px 8px; font-size: 0; }
   .local-pill .pulse { width: 8px; height: 8px; }
   .server-panel { padding: 15px; }

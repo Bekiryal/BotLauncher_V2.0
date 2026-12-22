@@ -5,10 +5,23 @@ const flash = document.querySelector('#flash')
 const serverForm = document.querySelector('#server-form')
 const addForm = document.querySelector('#add-form')
 const accountCount = document.querySelector('#account-count')
+const afkTotalTime = document.querySelector('#afk-total-time')
 let lastProfileSignature = ''
 let serverDirty = false
 let flashTimer = null
 let stateCache = null
+let afkBaseMs = 0
+let afkSnapshotAt = Date.now()
+let activeAfkCount = 0
+
+function renderAfkTotal () {
+  const totalSeconds = Math.floor((afkBaseMs + activeAfkCount * Math.max(0, Date.now() - afkSnapshotAt)) / 1000)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  afkTotalTime.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+setInterval(renderAfkTotal, 1000)
 
 const statusNames = {
   idle: 'Bereit',
@@ -144,6 +157,10 @@ function applyRuntime (id, runtime) {
 
 function applyState (state) {
   stateCache = state
+  afkBaseMs = Math.max(0, Number(state.summary?.totalAfkMs || 0))
+  activeAfkCount = Math.max(0, Number(state.summary?.activeAfkCount || 0))
+  afkSnapshotAt = Date.now()
+  renderAfkTotal()
   setServerFields(state.server)
   const signature = JSON.stringify(state.profiles || [])
   if (signature !== lastProfileSignature) renderProfiles(state)

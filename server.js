@@ -46,6 +46,7 @@ function safeProfile (profile) {
     proxyUsername: profile.proxyUsername || '',
     autoProxy: Boolean(profile.autoProxy),
     proxyExitIp: profile.proxyExitIp || '',
+    afkTotalMs: Number(profile.afkTotalMs || 0),
     proxyAuthConfigured: Boolean(proxyPasswords.get(profile.id))
   }
 }
@@ -70,7 +71,8 @@ function loadConfig () {
             proxyPort: Number(item.proxyPort || 1080),
             proxyUsername: String(item.proxyUsername || ''),
             autoProxy: Boolean(item.autoProxy),
-            proxyExitIp: String(item.proxyExitIp || '')
+            proxyExitIp: String(item.proxyExitIp || ''),
+            afkTotalMs: Math.max(0, Number(item.afkTotalMs || 0))
           }))
         : []
     }
@@ -105,10 +107,16 @@ function runtimeFor (id) {
 }
 
 function publicState () {
+  const totalAfkMs = config.profiles.reduce((total, profile) => total + Math.max(0, Number(profile.afkTotalMs || 0)), 0)
+  const activeAfkCount = [...runs.values()].filter(run => currentRun(run) && run.afkStartedAt).length
+  const liveAfkMs = [...runs.values()].reduce((total, run) => {
+    return total + (currentRun(run) && run.afkStartedAt ? Math.max(0, Date.now() - run.afkStartedAt) : 0)
+  }, 0)
   return {
     server: config.server,
     profiles: config.profiles.map(safeProfile),
-    runtimes: Object.fromEntries(config.profiles.map(profile => [profile.id, runtimeFor(profile.id)]))
+    runtimes: Object.fromEntries(config.profiles.map(profile => [profile.id, runtimeFor(profile.id)])),
+    summary: { totalAfkMs: totalAfkMs + liveAfkMs, activeAfkCount }
   }
 }
 
@@ -330,11 +338,37 @@ function currentRun (run) {
 
 function finishRun (run, status, message, kind = 'state') {
   if (runs.get(run.id) !== run) return
+  closeAfkInterval(run)
   clearTimeout(run.retryTimer)
   clearTimeout(run.afkTimer)
   runs.delete(run.id)
   updateRuntime(run.id, { status, message, attempt: run.attempt, retries: run.retries, login: ['failed', 'stopped'].includes(status) ? null : run.login || null }, kind)
 }
+
+function closeAfkInterval (run) {
+  if (!run.afkStartedAt) return
+  const profile = findProfile(run.id)
+  if (profile) profile.afkTotalMs = Math.max(0, Number(profile.afkTotalMs || 0)) + Math.max(0, Date.now() - run.afkStartedAt)
+  run.afkStartedAt = 0
+  saveConfig()
+}
+
+setInterval(() => {
+  let changed = false
+  const now = Date.now()
+  for (const run of runs.values()) {
+    if (!currentRun(run) || !run.afkStartedAt) continue
+    const profile = findProfile(run.id)
+    if (!profile) continue
+    profile.afkTotalMs = Math.max(0, Number(profile.afkTotalMs || 0)) + Math.max(0, now - run.afkStartedAt)
+    run.afkStartedAt = now
+    changed = true
+  }
+  if (changed) {
+    saveConfig()
+    publish()
+  }
+}, 15000).unref()
 
 function reasonText (reason) {
   if (reason == null) return 'Verbindung beendet'
@@ -350,6 +384,7 @@ function scheduleRetry (run, reason) {
   if (!currentRun(run) || run.recovering) return
   run.recovering = true
   run.connected = false
+  closeAfkInterval(run)
   run.retries += 1
   writeLog(run.id, `Verbindung getrennt: ${reasonText(reason)}`)
 
@@ -491,6 +526,7 @@ function connectAttempt (run) {
           if (!command) return
           try {
             bot.chat(command)
+            run.afkStartedAt = Date.now()
             writeLog(run.id, `Befehl gesendet: ${command}`)
             publish('state', run.id)
           } catch (error) {
@@ -638,7 +674,7 @@ function handleProfileSave (body, id = crypto.randomUUID()) {
   const proxyUsername = String(body.proxyUsername || '').trim().slice(0, 120)
   if (!Number.isInteger(proxyPort) || proxyPort < 1 || proxyPort > 65535) throw new Error('Der SOCKS5-Port muss zwischen 1 und 65535 liegen.')
 
-  const profile = { id, name, accountName: current?.accountName || '', proxyLabel, proxyHost, proxyPort, proxyUsername, autoProxy: false, proxyExitIp: '' }
+  const profile = { id, name, accountName: current?.accountName || '', proxyLabel, proxyHost, proxyPort, proxyUsername, autoProxy: false, proxyExitIp: '', afkTotalMs: Math.max(0, Number(current?.afkTotalMs || 0)) }
   const duplicate = validateProxyAssignment(profile)
   if (duplicate) throw new Error(duplicate)
   if (body.proxyPassword) proxyPasswords.set(id, String(body.proxyPassword))
