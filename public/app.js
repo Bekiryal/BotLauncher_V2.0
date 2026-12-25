@@ -103,6 +103,7 @@ function renderProfiles (state) {
         <div class="card-actions">
           <span class="proxy-info">${escapeHtml(proxyText)}</span>
           <button class="button button-quiet" data-action="save" type="button">Änderungen speichern</button>
+          <button class="button button-secondary" data-action="direct" type="button" ${profile.proxyHost ? '' : 'disabled'}>Proxy entfernen</button>
           <button class="button button-secondary" data-action="connect" type="button">${profile.accountName ? 'Microsoft neu prüfen' : 'Microsoft verbinden'}</button>
           <button class="button button-primary" data-action="start" type="button">▶ Start</button>
           <button class="button button-secondary" data-action="stop" type="button">Stop</button>
@@ -237,6 +238,9 @@ profileList.addEventListener('click', async event => {
       const state = await api(`/api/profiles/${encodeURIComponent(id)}`, 'PUT', body)
       applyState(state)
       showFlash('Kontoeinstellungen gespeichert.')
+    } else if (action === 'direct') {
+      applyState(await api(`/api/profiles/${encodeURIComponent(id)}/direct`, 'POST', {}))
+      showFlash('Proxy entfernt. Du kannst den Bot jetzt direkt starten.')
     } else if (action === 'delete') {
       const profile = stateCache?.profiles.find(item => item.id === id)
       if (!window.confirm(`„${profile?.name || 'Dieses Konto'}“ entfernen? Ein laufender Bot oder eine Anmeldung wird beendet.`)) return
@@ -251,7 +255,7 @@ document.querySelector('#start-all').addEventListener('click', async event => {
   await requestNotifications()
   try {
     applyState(await api('/api/start-all', 'POST', {}))
-    showFlash('Bots werden nacheinander gestartet. Für jedes Konto muss ein eigener SOCKS5-Endpunkt eingetragen sein.')
+    showFlash('Bots werden nacheinander gestartet. Höchstens ein Konto kann direkt verbinden.')
   } catch (error) { showFlash(error.message, true) } finally { event.currentTarget.disabled = false }
 })
 

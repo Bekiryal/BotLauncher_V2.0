@@ -311,10 +311,11 @@ async function assignFreeEuropeProxies () {
   publish()
 }
 
-async function replaceFailedFreeProxy (profile) {
+async function replaceFailedFreeProxy (profile, run) {
   const excludedIps = new Set(config.profiles.filter(other => other.id !== profile.id).map(other => other.proxyExitIp).filter(Boolean))
   const excludedEndpoints = new Set([`${profile.proxyHost}:${profile.proxyPort}`])
   const [proxy] = await findFreeEuropeProxies(1, excludedIps, excludedEndpoints)
+  if (!currentRun(run) || !profile.autoProxy) throw new Error('Proxy-Suche abgebrochen.')
   if (!proxy) throw new Error('Kein anderer funktionierender EU-Proxy mit freier Exit-IP gefunden.')
   profile.proxyLabel = `Kostenlos · ${proxy.country}`
   profile.proxyHost = proxy.host
@@ -424,7 +425,7 @@ function scheduleRetry (run, reason) {
       if (run.proxyFailed && profile?.autoProxy) {
         updateRuntime(run.id, { message: 'Proxy funktioniert nicht mehr – suche einen anderen EU-Proxy …' })
         try {
-          const replacement = await replaceFailedFreeProxy(profile)
+          const replacement = await replaceFailedFreeProxy(profile, run)
           run.proxyFailed = false
           writeLog(run.id, `Ersatz-Proxy gewählt (${replacement.country}, Exit-IP ${replacement.exitIp}).`)
         } catch (error) {
@@ -638,9 +639,14 @@ function startAll () {
   if (serverError) throw new Error(serverError)
   const seen = new Map()
   const seenExitIps = new Map()
+  let directProfile = null
   for (const profile of config.profiles) {
     const key = proxyKey(profile)
-    if (!key) throw new Error(`Für „${profile.name}“ fehlt ein eigener SOCKS5-Endpunkt. Beim Start mehrerer Konten ist ein Proxy pro Konto erforderlich.`)
+    if (!key) {
+      if (directProfile) throw new Error(`„${profile.name}“ und „${directProfile}“ würden dieselbe direkte IP verwenden. Starte höchstens ein Konto ohne Proxy.`)
+      directProfile = profile.name
+      continue
+    }
     if (seen.has(key)) throw new Error(`„${profile.name}“ und „${seen.get(key)}“ verwenden denselben SOCKS5-Endpunkt.`)
     seen.set(key, profile.name)
     if (profile.proxyExitIp && seenExitIps.has(profile.proxyExitIp)) throw new Error(`„${profile.name}“ und „${seenExitIps.get(profile.proxyExitIp)}“ haben dieselbe geprüfte Exit-IP.`)
@@ -773,6 +779,23 @@ const server = http.createServer(async (request, response) => {
     if (connectRoute && request.method === 'POST') {
       connectProfile(connectRoute[1])
       sendJson(response, 202, publicState())
+      return
+    }
+    const directRoute = url.pathname.match(/^\/api\/profiles\/([0-9a-f-]+)\/direct$/i)
+    if (directRoute && request.method === 'POST') {
+      const profile = findProfile(directRoute[1])
+      if (!profile) throw new Error('Konto nicht gefunden.')
+      if (runs.has(profile.id)) stopProfile(profile.id)
+      profile.proxyLabel = ''
+      profile.proxyHost = ''
+      profile.proxyPort = 1080
+      profile.proxyUsername = ''
+      profile.proxyExitIp = ''
+      profile.autoProxy = false
+      proxyPasswords.delete(profile.id)
+      saveConfig()
+      publish()
+      sendJson(response, 200, publicState())
       return
     }
     const profileRoute = url.pathname.match(/^\/api\/profiles\/([0-9a-f-]+)$/i)
