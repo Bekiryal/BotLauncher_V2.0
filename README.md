@@ -31,9 +31,9 @@ Trage die Angaben in der Karte des passenden Microsoft-Kontos ein:
 
 Bleibt das Host-Feld leer, verbindet sich dieses Konto direkt und ohne Proxy. Das Proxy-Passwort bleibt nur bis zum Schließen des Launchers gespeichert; nach einem Neustart musst du es erneut eintragen.
 
-Mit **Proxy entfernen** löst du die gespeicherte Proxy-Verbindung für ein Konto. Ein laufender Bot wird dabei gestoppt. Über **Start** verbindet er sich anschließend direkt. Es kann höchstens ein Konto gleichzeitig direkt verbinden, da direkte Konten dieselbe öffentliche IP verwenden würden.
+Mit **Proxy entfernen** löst du die gespeicherte Proxy-Verbindung für ein Konto. Ein laufender Bot wird dabei gestoppt. Über **Start** verbindet er sich anschließend direkt. Du kannst mehrere Konten direkt starten. Sie verwenden normalerweise dieselbe öffentliche IP deines Internetanschlusses.
 
-Wiederhole das für jedes Konto. Für mehrere gleichzeitige Bots braucht jedes Konto einen eigenen SOCKS5-Endpunkt. Der Launcher blockiert doppelte Kombinationen aus Host und Port, kann aber nicht prüfen, ob verschiedene Endpunkte tatsächlich verschiedene öffentliche IP-Adressen haben. Bitte bestätige das beim Anbieter. SOCKS5 selbst verschlüsselt die Verbindung nicht; verwende nur einen Anbieter, dem du vertraust.
+Du kannst Konten direkt oder über SOCKS5 starten. Bei SOCKS5 blockiert der Launcher doppelte Kombinationen aus Host und Port. Er kann bei manuell eingetragenen Proxys nicht prüfen, ob verschiedene Endpunkte verschiedene öffentliche IP-Adressen haben. Bitte bestätige das beim Anbieter. SOCKS5 selbst verschlüsselt die Verbindung nicht. Verwende nur einen Anbieter, dem du vertraust.
 
 ### Kostenlose EU-Proxys automatisch suchen
 

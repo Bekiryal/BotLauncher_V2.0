@@ -599,11 +599,6 @@ function startProfile (id) {
     if (sameExit) throw new Error(`„${profile.name}“ und „${sameExit.name}“ haben dieselbe geprüfte Exit-IP.`)
   }
 
-  if (!profile.proxyHost) {
-    const otherDirect = config.profiles.find(other => other.id !== id && runs.has(other.id) && !other.proxyHost)
-    if (otherDirect) throw new Error(`„${otherDirect.name}“ läuft bereits ohne Proxy. Weise jedem gleichzeitig gestarteten Konto einen eigenen SOCKS5-Endpunkt zu.`)
-  }
-
   const run = { id, attempt: 0, retries: 0, bot: null, connected: false, recovering: false, stopping: false, afkSent: false, login: null, retryTimer: null, afkTimer: null }
   runs.set(id, run)
   updateRuntime(id, { status: 'connecting', message: 'Wird gestartet …', attempt: 0, retries: 0, login: null, logs: runtimeFor(id).logs || [] })
@@ -639,14 +634,9 @@ function startAll () {
   if (serverError) throw new Error(serverError)
   const seen = new Map()
   const seenExitIps = new Map()
-  let directProfile = null
   for (const profile of config.profiles) {
     const key = proxyKey(profile)
-    if (!key) {
-      if (directProfile) throw new Error(`„${profile.name}“ und „${directProfile}“ würden dieselbe direkte IP verwenden. Starte höchstens ein Konto ohne Proxy.`)
-      directProfile = profile.name
-      continue
-    }
+    if (!key) continue
     if (seen.has(key)) throw new Error(`„${profile.name}“ und „${seen.get(key)}“ verwenden denselben SOCKS5-Endpunkt.`)
     seen.set(key, profile.name)
     if (profile.proxyExitIp && seenExitIps.has(profile.proxyExitIp)) throw new Error(`„${profile.name}“ und „${seenExitIps.get(profile.proxyExitIp)}“ haben dieselbe geprüfte Exit-IP.`)

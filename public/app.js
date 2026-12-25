@@ -255,7 +255,7 @@ document.querySelector('#start-all').addEventListener('click', async event => {
   await requestNotifications()
   try {
     applyState(await api('/api/start-all', 'POST', {}))
-    showFlash('Bots werden nacheinander gestartet. Höchstens ein Konto kann direkt verbinden.')
+    showFlash('Bots werden nacheinander gestartet.')
   } catch (error) { showFlash(error.message, true) } finally { event.currentTarget.disabled = false }
 })
 
