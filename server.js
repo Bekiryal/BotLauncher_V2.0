@@ -370,14 +370,39 @@ setInterval(() => {
   }
 }, 15000).unref()
 
+function componentText (value, depth = 0) {
+  if (value == null || depth > 30) return ''
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try { return componentText(JSON.parse(trimmed), depth + 1) } catch {}
+    }
+    return value
+  }
+  if (Array.isArray(value)) return value.map(part => componentText(part, depth + 1)).join('')
+  if (typeof value !== 'object') return ''
+  // Minecraft can send chat components as typed NBT tags.
+  if (['compound', 'list', 'string'].includes(value.type) && Object.hasOwn(value, 'value')) {
+    return componentText(value.value, depth + 1)
+  }
+  if (value.json) return componentText(value.json, depth + 1)
+  const main = value.text != null
+    ? componentText(value.text, depth + 1)
+    : value.translate != null
+      ? componentText(value.translate, depth + 1) + (value.with ? ` ${componentText(value.with, depth + 1)}` : '')
+      : ''
+  return main + (value.extra ? componentText(value.extra, depth + 1) : '')
+}
+
 function reasonText (reason) {
   if (reason == null) return 'Verbindung beendet'
-  if (typeof reason === 'string') return reason
-  try {
-    return JSON.stringify(reason)
-  } catch {
-    return String(reason)
-  }
+  if (reason instanceof Error) return reason.message
+  const text = componentText(reason).replace(/§[0-9a-fk-or]/gi, '').trim()
+  return text ? text.slice(0, 1000) : 'Server hat die Verbindung beendet'
+}
+
+function isServerBan (text) {
+  return /\b(banned|ban|gebannt|gesperrt|blacklisted|blacklist|botting)\b/i.test(text)
 }
 
 function scheduleRetry (run, reason) {
@@ -538,7 +563,12 @@ function connectAttempt (run) {
     })
     bot.on('kicked', reason => {
       if (!currentRun(run)) return
-      writeLog(run.id, `Vom Server getrennt: ${reasonText(reason)}`)
+      const message = reasonText(reason)
+      writeLog(run.id, `Vom Server getrennt: ${message}`)
+      if (isServerBan(message)) {
+        finishRun(run, 'failed', `Vom Server gesperrt: ${message}`, 'failed')
+        return
+      }
       publish('state', run.id)
     })
     bot.on('error', error => {
